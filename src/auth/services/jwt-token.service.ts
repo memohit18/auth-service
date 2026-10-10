@@ -8,6 +8,8 @@ export type AccessTokenPayload = {
   sub: string;
   email: string;
   role: string;
+  /** Present on tokens issued after name was added to the JWT. */
+  name?: string;
 };
 
 export type RefreshTokenPayload = {
@@ -21,11 +23,7 @@ export class JwtTokenService {
     @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
-  async generateAccessToken(payload: {
-    sub: string;
-    email: string;
-    role: string;
-  }) {
+  async generateAccessToken(payload: Required<AccessTokenPayload>) {
     return this.jwtService.signAsync(payload, {
       secret: this.config.jwt.accessSecret,
       expiresIn: this.config.jwt.accessExpiresIn as JwtSignOptions['expiresIn'],

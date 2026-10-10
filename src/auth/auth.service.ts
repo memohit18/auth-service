@@ -40,14 +40,29 @@ export class AuthService {
     return { deviceType, deviceName };
   }
 
+  private toAuthUser(user: {
+    id: string;
+    email: string;
+    role: string;
+    name: string;
+  }) {
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+    };
+  }
+
   private async issueTokens(
-    user: { id: string; email: string; role: string },
+    user: { id: string; email: string; role: string; name: string },
     device: DeviceInfo,
   ) {
     const accessToken = await this.jwtTokenService.generateAccessToken({
       sub: user.id,
       email: user.email,
       role: user.role,
+      name: user.name,
     });
 
     const refreshToken = await this.jwtTokenService.generateRefreshToken({
@@ -67,7 +82,11 @@ export class AuthService {
       session.id,
     );
 
-    return { accessToken, refreshToken };
+    return {
+      accessToken,
+      refreshToken,
+      user: this.toAuthUser(user),
+    };
   }
 
   async signup(dto: SignupDto) {
@@ -252,11 +271,13 @@ export class AuthService {
       sub: user.id,
       email: user.email,
       role: user.role,
+      name: user.name,
     });
 
     return {
       accessToken,
       refreshToken: newRefreshToken,
+      user: this.toAuthUser(user),
     };
   }
 

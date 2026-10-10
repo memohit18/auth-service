@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Auth Service",
-    "description": "Complete Auth Service API collection.\n\n## Auth flows\n\n**Email:** Signup → Verify Email → Login → tokens\n\n**Google:** Google Signup → Google Login → tokens\n\n## Collection variables\n| Variable | Description |\n|----------|-------------|\n| `baseUrl` | API base URL (local: `http://localhost:3302`, prod: `https://auth.algoarena.co.in`) |\n| `accessToken` | Auto-set after login / google login / refresh |\n| `refreshToken` | Auto-set after login / google login / refresh |\n| `verificationToken` | UUID from verification email link (`?token=...`) |\n| `googleWebIdToken` | Google Sign-In ID token from web client |\n| `googleIosIdToken` | Google Sign-In ID token from iOS client |\n\n## Env vars (server)\n`DATABASE_URL`, `RESEND_API_KEY`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID`, `VERIFY_EMAIL_URL`",
+    "description": "Complete Auth Service API collection.\n\n## Auth flows\n\n**Email:** Signup → Verify Email → Login → tokens → Refresh (when access token expires)\n\n**Google:** Google Signup → Google Login → tokens → Refresh (when access token expires)\n\n## Token refresh (all login types)\n\nUse `POST /auth/refresh` with the stored `refreshToken` to get a new `accessToken`.\n\nWorks the same for:\n- Email login (web / mobile)\n- Google login (web / iOS)\n- Any device session — session is preserved via token rotation\n\nAccess token TTL: **15 minutes** | Refresh token TTL: **30 days**\n\n## Collection variables\n| Variable | Description |\n|----------|-------------|\n| `baseUrl` | API base URL (local: `http://localhost:3302`, prod: `https://auth.algoarena.co.in`) |\n| `accessToken` | Auto-set after login / google login / refresh |\n| `refreshToken` | Auto-set after login / google login / refresh — **store this in your app** |\n| `verificationToken` | UUID from verification email link (`?token=...`) |\n| `googleWebIdToken` | Google Sign-In ID token from web client |\n| `googleIosIdToken` | Google Sign-In ID token from iOS client |\n\n## Env vars (server)\n`DATABASE_URL`, `RESEND_API_KEY`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_IOS_CLIENT_ID`, `VERIFY_EMAIL_URL`",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -329,10 +329,10 @@
       ]
     },
     {
-      "name": "Auth — Tokens",
+      "name": "Auth — Tokens (Refresh & Logout)",
       "item": [
         {
-          "name": "Refresh Tokens",
+          "name": "Refresh Tokens (all logins)",
           "event": [
             {
               "listen": "test",
@@ -363,7 +363,7 @@
               }
             },
             "url": "{{baseUrl}}/auth/refresh",
-            "description": "Rotate access and refresh tokens.\n\n**Auth:** None (uses refresh token in body)\n\n**Requires server env:** `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `DATABASE_URL`\n\n| Field | Type | Required | Rules |\n|-------|------|----------|-------|\n| `refreshToken` | string | Yes | Current valid refresh token |\n\n**Response `200`:**\n```json\n{\n  \"accessToken\": \"eyJhbGciOiJIUzI1NiIs...\",\n  \"refreshToken\": \"eyJhbGciOiJIUzI1NiIs...\"\n}\n```\n\nOld refresh token is invalidated after rotation.\n\n**Errors:** `401` invalid or expired refresh token"
+            "description": "Get a new access token using a valid refresh token. **Same endpoint for all login methods.**\n\n**Use when:** access token expires (15m) or before calling protected APIs like `GET /auth/me`.\n\n**Works after any of these:**\n- Email Login (Web)\n- Email Login (Mobile)\n- Google Login (Web)\n- Google Login (iOS)\n- Google Login Legacy\n\n**Auth:** None — send refresh token in body (not Bearer header)\n\n**Requires server env:** `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `DATABASE_URL`\n\n| Field | Type | Required | Rules |\n|-------|------|----------|-------|\n| `refreshToken` | string | Yes | Current valid refresh token from login response |\n\n**Request:**\n```json\n{\n  \"refreshToken\": \"eyJhbGciOiJIUzI1NiIs...\"\n}\n```\n\n**Response `200`:**\n```json\n{\n  \"accessToken\": \"eyJhbGciOiJIUzI1NiIs...\",\n  \"refreshToken\": \"eyJhbGciOiJIUzI1NiIs...\"\n}\n```\n\n**Important:**\n- Old refresh token is **invalidated** after rotation — always save the new `refreshToken`\n- Device session is preserved (web/mobile session stays linked)\n- Provider (email vs google) does not matter\n\n**Errors:** `401` invalid, expired, or already-used refresh token\n\n**Client flow (web & mobile):**\n1. On login → store both tokens securely\n2. Use `accessToken` in `Authorization: Bearer ...` header\n3. On `401` from API → call this endpoint with `refreshToken`\n4. Replace stored tokens with the new pair"
           },
           "response": []
         },

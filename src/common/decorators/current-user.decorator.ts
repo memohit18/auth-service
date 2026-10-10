@@ -4,6 +4,7 @@ export type CurrentUserPayload = {
   userId: string;
   email: string;
   role: string;
+  name: string | null;
 };
 
 export const CurrentUser = createParamDecorator(
