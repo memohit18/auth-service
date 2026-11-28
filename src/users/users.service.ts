@@ -61,11 +61,23 @@ export class UsersService {
     userId: string,
     data: { name: string; avatar?: string; providerId: string },
   ) {
+    const existing = await this.findById(userId);
+    // Never overwrite a custom/uploaded avatar (e.g. R2) with Google's picture.
+    // Only fill avatar when empty, or refresh when it already is a Google photo.
+    const currentAvatar = existing?.avatar?.trim() || '';
+    const isGoogleAvatar =
+      !currentAvatar ||
+      /googleusercontent\.com|ggpht\.com/i.test(currentAvatar);
+    const nextAvatar =
+      isGoogleAvatar && data.avatar?.trim()
+        ? data.avatar.trim()
+        : undefined;
+
     return this.prisma.user.update({
       where: { id: userId },
       data: {
         name: data.name,
-        avatar: data.avatar,
+        ...(nextAvatar ? { avatar: nextAvatar } : {}),
         // Link Google identity without removing email/password access.
         providerId: data.providerId,
         isEmailVerified: true,
