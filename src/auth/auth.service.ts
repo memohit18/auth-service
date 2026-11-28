@@ -139,9 +139,17 @@ export class AuthService {
   async googleSignup(dto: GoogleLoginDto) {
     const googleUser = await this.googleService.verifyGoogleToken(dto.idToken);
 
+    if (!googleUser.emailVerified) {
+      throw new UnauthorizedException(
+        'Google email is not verified. Please use a verified Google account.',
+      );
+    }
+
     const existing = await this.usersService.findByEmail(googleUser.email);
-    if (existing) {
-      throw new BadRequestException('User already exists');
+    if (existing && !existing.isDeleted) {
+      throw new BadRequestException(
+        'User already exists. Please continue with Google sign in.',
+      );
     }
 
     const user = await this.usersService.createUser({
@@ -159,19 +167,20 @@ export class AuthService {
   async googleLogin(dto: GoogleLoginDto) {
     const googleUser = await this.googleService.verifyGoogleToken(dto.idToken);
 
+    if (!googleUser.emailVerified) {
+      throw new UnauthorizedException(
+        'Google email is not verified. Please use a verified Google account.',
+      );
+    }
+
     const user = await this.usersService.findByEmail(googleUser.email);
-    if (!user) {
+    if (!user || user.isDeleted) {
       throw new UnauthorizedException(
         'Account not found. Please sign up with Google first.',
       );
     }
 
-    if (user.provider !== 'google') {
-      throw new BadRequestException(
-        'This account uses email login. Please sign in with email and password.',
-      );
-    }
-
+    // Allow Google sign-in for email/password accounts by linking Google identity.
     const updatedUser = await this.usersService.syncGoogleProfile(user.id, {
       name: googleUser.name,
       avatar: googleUser.picture,
@@ -185,9 +194,15 @@ export class AuthService {
   async googleLoginOrSignup(dto: GoogleLoginDto) {
     const googleUser = await this.googleService.verifyGoogleToken(dto.idToken);
 
+    if (!googleUser.emailVerified) {
+      throw new UnauthorizedException(
+        'Google email is not verified. Please use a verified Google account.',
+      );
+    }
+
     let user = await this.usersService.findByEmail(googleUser.email);
 
-    if (!user) {
+    if (!user || user.isDeleted) {
       user = await this.usersService.createUser({
         name: googleUser.name,
         email: googleUser.email,
@@ -196,16 +211,13 @@ export class AuthService {
         avatar: googleUser.picture,
         isEmailVerified: true,
       });
-    } else if (user.provider === 'google') {
+    } else {
+      // Link Google to existing email/password or Google accounts.
       user = await this.usersService.syncGoogleProfile(user.id, {
         name: googleUser.name,
         avatar: googleUser.picture,
         providerId: googleUser.sub,
       });
-    } else {
-      throw new BadRequestException(
-        'This account uses email login. Please sign in with email and password.',
-      );
     }
 
     return this.issueTokens(user, this.resolveDevice(dto));

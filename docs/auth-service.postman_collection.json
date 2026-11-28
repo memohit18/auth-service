@@ -250,7 +250,7 @@
               }
             },
             "url": "{{baseUrl}}/auth/google/login",
-            "description": "Sign in with Google (web). User must already exist via `Google Signup (Web)`.\n\n**Auth:** None\n\n**Requires server env:** `GOOGLE_CLIENT_ID`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `DATABASE_URL`\n\n| Field | Type | Required | Rules |\n|-------|------|----------|-------|\n| `idToken` | string | Yes | Google **ID token**. Token `aud` must match `GOOGLE_CLIENT_ID` |\n| `deviceType` | string | No | `web` or `mobile` (default: `web`) |\n| `deviceName` | string | No | Default: `Chrome` |\n\n**Response `200`:**\n```json\n{\n  \"accessToken\": \"eyJhbGciOiJIUzI1NiIs...\",\n  \"refreshToken\": \"eyJhbGciOiJIUzI1NiIs...\"\n}\n```\n\n**Errors:**\n- `401` account not found (sign up first) or invalid token\n- `400` account uses email login (wrong provider)"
+            "description": "Sign in with Google (web). User must already exist via `Google Signup (Web)`.\n\n**Auth:** None\n\n**Requires server env:** `GOOGLE_CLIENT_ID`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `DATABASE_URL`\n\n| Field | Type | Required | Rules |\n|-------|------|----------|-------|\n| `idToken` | string | Yes | Google **ID token**. Token `aud` must match `GOOGLE_CLIENT_ID` |\n| `deviceType` | string | No | `web` or `mobile` (default: `web`) |\n| `deviceName` | string | No | Default: `Chrome` |\n\n**Response `200`:**\n```json\n{\n  \"accessToken\": \"eyJhbGciOiJIUzI1NiIs...\",\n  \"refreshToken\": \"eyJhbGciOiJIUzI1NiIs...\"\n}\n```\n\n**Errors:**\n- `401` account not found (sign up first) or invalid/unverified token\n- Email/password accounts are allowed: Google identity is linked on successful sign-in"
           },
           "response": []
         },

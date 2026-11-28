@@ -9,6 +9,7 @@ import type { AppConfig } from '../../config/config.module';
 
 export type GoogleUserProfile = {
   email: string;
+  emailVerified: boolean;
   name: string;
   picture?: string;
   sub: string;
@@ -47,6 +48,7 @@ export class GoogleService {
 
     return {
       email: payload.email,
+      emailVerified: payload.email_verified === true,
       name: payload.name ?? payload.email,
       picture: payload.picture,
       sub: payload.sub,

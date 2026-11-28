@@ -66,8 +66,10 @@ export class UsersService {
       data: {
         name: data.name,
         avatar: data.avatar,
+        // Link Google identity without removing email/password access.
         providerId: data.providerId,
         isEmailVerified: true,
+        emailVerificationToken: null,
       },
     });
   }
